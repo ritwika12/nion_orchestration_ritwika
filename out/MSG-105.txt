@@ -1,0 +1,92 @@
+======================================================================
+NION ORCHESTRATION MAP
+======================================================================
+
+Message: MSG-105
+From: Lisa Wong (Customer Success Manager)
+Project: PRJ-DELTA
+
+======================================================================
+L1 PLAN
+======================================================================
+
+[TASK-001] L3:knowledge_retrieval
+Purpose: Retrieve project and stakeholder context
+
+[TASK-002] L2:TRACKING_EXECUTION
+Purpose: Extract and track execution items (actions, risks, issues, decisions)
+Depends On: TASK-001
+
+[TASK-003] L2:COMMUNICATION_COLLABORATION
+Purpose: Collaboration: Q&A, reporting, or delivery as needed
+Depends On: TASK-002
+
+[TASK-004] L3:evaluation
+Purpose: Evaluate outputs for completeness and tone before delivery
+Depends On: TASK-003
+
+======================================================================
+L2/L3 EXECUTION
+======================================================================
+
+[TASK-001] L3:knowledge_retrieval (Cross-Cutting)
+
+Status: COMPLETED
+Output:
+• Loaded context for project=PRJ-DELTA (stub).
+• Stakeholders and historical milestones would be retrieved here.
+
+[TASK-002] L2:TRACKING_EXECUTION
+ └─▶ [TASK-002-A] L3:action_item_extraction
+
+Status: COMPLETED
+Output:
+• action_item_extraction: processed inbound message MSG-105.
+• Preview: The client is asking why feature X promised for Q3 is still not delivered. They're threatening to escalate to legal. Wha…
+ └─▶ [TASK-002-B] L3:risk_extraction
+
+Status: COMPLETED
+Output:
+• risk_extraction: processed inbound message MSG-105.
+• Preview: The client is asking why feature X promised for Q3 is still not delivered. They're threatening to escalate to legal. Wha…
+ └─▶ [TASK-002-C] L3:issue_extraction
+
+Status: COMPLETED
+Output:
+• issue_extraction: processed inbound message MSG-105.
+• Preview: The client is asking why feature X promised for Q3 is still not delivered. They're threatening to escalate to legal. Wha…
+ └─▶ [TASK-002-D] L3:decision_extraction
+
+Status: COMPLETED
+Output:
+• decision_extraction: processed inbound message MSG-105.
+• Preview: The client is asking why feature X promised for Q3 is still not delivered. They're threatening to escalate to legal. Wha…
+
+[TASK-003] L2:COMMUNICATION_COLLABORATION
+ └─▶ [TASK-003-A] L3:qna
+
+Status: COMPLETED
+Output:
+• qna: processed inbound message MSG-105.
+• Preview: The client is asking why feature X promised for Q3 is still not delivered. They're threatening to escalate to legal. Wha…
+ └─▶ [TASK-003-B] L3:report_generation
+
+Status: COMPLETED
+Output:
+• report_generation: processed inbound message MSG-105.
+• Preview: The client is asking why feature X promised for Q3 is still not delivered. They're threatening to escalate to legal. Wha…
+ └─▶ [TASK-003-C] L3:message_delivery
+
+Status: COMPLETED
+Output:
+• message_delivery: processed inbound message MSG-105.
+• Preview: The client is asking why feature X promised for Q3 is still not delivered. They're threatening to escalate to legal. Wha…
+
+[TASK-004] L3:evaluation (Cross-Cutting)
+
+Status: COMPLETED
+Output:
+• evaluation: validation passed (stub).
+• Tone and completeness checks would run here.
+
+======================================================================

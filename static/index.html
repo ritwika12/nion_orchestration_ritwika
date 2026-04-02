@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nion — test cases & manual run</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #1a2332;
+      --border: #2d3a4d;
+      --text: #e7edf4;
+      --muted: #8b9cb3;
+      --accent: #3d8fd1;
+      --ok: #3dcc85;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: ui-sans-serif, system-ui, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      line-height: 1.5;
+      padding: 1.25rem;
+      max-width: 960px;
+      margin-inline: auto;
+    }
+    h1 { font-size: 1.25rem; font-weight: 600; margin: 0 0 0.5rem; }
+    p.hint { color: var(--muted); font-size: 0.875rem; margin: 0 0 1rem; }
+    section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+    }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.35rem; }
+    input[type="text"], select, textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 0.5rem 0.65rem;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+    textarea { font-family: ui-monospace, Consolas, monospace; min-height: 140px; }
+    textarea.map-out { min-height: 320px; font-size: 0.8rem; white-space: pre-wrap; }
+    .row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; margin-bottom: 0.75rem; }
+    .row > div { flex: 1; min-width: 180px; }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 0.5rem 1rem;
+      font-size: 0.9rem;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    button:hover { filter: brightness(1.08); }
+    button.secondary { background: #3d4f66; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .status { font-size: 0.8rem; color: var(--muted); margin-top: 0.5rem; }
+    .status.err { color: #f07178; }
+    .status.ok { color: var(--ok); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <h1>Nion orchestration — test cases</h1>
+  <p class="hint">
+    Served at <code>/ui/</code> when you run <code>uvicorn app.main:app</code>.
+    Set API base if you opened this file manually (e.g. <code>http://127.0.0.1:8000</code>).
+  </p>
+
+  <section>
+    <label for="apiBase">API base URL</label>
+    <input type="text" id="apiBase" value="http://127.0.0.1:8000" autocomplete="off" />
+    <p class="hint" style="margin-top:0.5rem">POSTs go to <code>/v1/orchestrate</code> on this host.</p>
+  </section>
+
+  <section>
+    <h2 style="font-size:1rem;margin:0 0 0.75rem">Test cases</h2>
+    <div class="row">
+      <div>
+        <label for="caseSelect">Preset from <code>test_cases.json</code></label>
+        <select id="caseSelect" disabled>
+          <option value="">Load cases first…</option>
+        </select>
+      </div>
+      <div class="toolbar">
+        <button type="button" id="btnLoadServer">Load from server</button>
+        <button type="button" id="btnLoadFile" class="secondary">Load from file…</button>
+      </div>
+    </div>
+    <input type="file" id="fileInput" accept=".json,application/json" hidden />
+    <div class="toolbar" style="margin-top:0.75rem">
+      <button type="button" id="btnRunPreset">Run selected case</button>
+    </div>
+    <p id="loadStatus" class="status"></p>
+  </section>
+
+  <section>
+    <h2 style="font-size:1rem;margin:0 0 0.75rem">Manual JSON</h2>
+    <label for="manualJson">Message body (same shape as API)</label>
+    <textarea id="manualJson" spellcheck="false"></textarea>
+    <div class="toolbar" style="margin-top:0.75rem">
+      <button type="button" id="btnRunManual">Run manual</button>
+      <button type="button" id="btnFillSample" class="secondary">Fill sample</button>
+    </div>
+  </section>
+
+  <section>
+    <h2 style="font-size:1rem;margin:0 0 0.75rem">Orchestration map</h2>
+    <label for="outMap">Response (<code>orchestration_map</code>)</label>
+    <textarea id="outMap" class="map-out" readonly placeholder="Run a case to see output…"></textarea>
+    <p id="runStatus" class="status"></p>
+  </section>
+
+  <script>
+    (function () {
+      const $ = (id) => document.getElementById(id);
+      const apiBase = () => $("apiBase").value.replace(/\/$/, "");
+      const cases = [];
+
+      function setLoadStatus(msg, cls) {
+        const el = $("loadStatus");
+        el.textContent = msg;
+        el.className = "status" + (cls ? " " + cls : "");
+      }
+      function setRunStatus(msg, cls) {
+        const el = $("runStatus");
+        el.textContent = msg;
+        el.className = "status" + (cls ? " " + cls : "");
+      }
+
+      function populateSelect() {
+        const sel = $("caseSelect");
+        sel.innerHTML = "";
+        if (!cases.length) {
+          sel.disabled = true;
+          sel.appendChild(new Option("No cases loaded", ""));
+          return;
+        }
+        sel.disabled = false;
+        cases.forEach((c, i) => {
+          const id = c.message_id || "case-" + (i + 1);
+          sel.appendChild(new Option(id + " — " + String(c.content || "").slice(0, 48) + "…", String(i)));
+        });
+      }
+
+      function applyCases(data) {
+        cases.length = 0;
+        if (!Array.isArray(data)) throw new Error("JSON must be an array of messages");
+        data.forEach((x) => cases.push(x));
+        populateSelect();
+        setLoadStatus("Loaded " + cases.length + " case(s).", "ok");
+      }
+
+      $("btnLoadServer").addEventListener("click", async () => {
+        setLoadStatus("Loading…");
+        try {
+          const r = await fetch(apiBase() + "/v1/test-cases");
+          if (!r.ok) throw new Error(r.status + " " + r.statusText);
+          applyCases(await r.json());
+        } catch (e) {
+          setLoadStatus("Could not load from server: " + e.message + " (use “Load from file” or open /ui/ from uvicorn)", "err");
+        }
+      });
+
+      $("btnLoadFile").addEventListener("click", () => $("fileInput").click());
+      $("fileInput").addEventListener("change", (ev) => {
+        const f = ev.target.files && ev.target.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            applyCases(JSON.parse(String(reader.result)));
+          } catch (e) {
+            setLoadStatus("Invalid JSON: " + e.message, "err");
+          }
+        };
+        reader.readAsText(f, "UTF-8");
+        ev.target.value = "";
+      });
+
+      async function runBody(body) {
+        setRunStatus("Running…");
+        $("outMap").value = "";
+        const r = await fetch(apiBase() + "/v1/orchestrate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json; charset=utf-8" },
+          body: JSON.stringify(body),
+        });
+        const text = await r.text();
+        if (!r.ok) {
+          setRunStatus("Error " + r.status + ": " + text.slice(0, 200), "err");
+          $("outMap").value = text;
+          return;
+        }
+        const data = JSON.parse(text);
+        $("outMap").value = data.orchestration_map || text;
+        setRunStatus("OK — message_id: " + (data.message_id || "?"), "ok");
+      }
+
+      $("btnRunPreset").addEventListener("click", async () => {
+        const i = $("caseSelect").value;
+        if (i === "" || cases[i] == null) {
+          setRunStatus("Select a loaded case first.", "err");
+          return;
+        }
+        try {
+          await runBody(cases[Number(i)]);
+        } catch (e) {
+          setRunStatus(String(e), "err");
+        }
+      });
+
+      $("btnRunManual").addEventListener("click", async () => {
+        let body;
+        try {
+          body = JSON.parse($("manualJson").value);
+        } catch (e) {
+          setRunStatus("Invalid JSON: " + e.message, "err");
+          return;
+        }
+        try {
+          await runBody(body);
+        } catch (e) {
+          setRunStatus(String(e), "err");
+        }
+      });
+
+      $("btnFillSample").addEventListener("click", () => {
+        $("manualJson").value = JSON.stringify(
+          {
+            message_id: "MSG-101",
+            source: "slack",
+            sender: { name: "John Doe", role: "Engineering Manager" },
+            content: "What's the status of the authentication feature?",
+            project: "PRJ-BETA",
+          },
+          null,
+          2
+        );
+      });
+
+      // Auto-load from server when same-origin (e.g. /ui/)
+      if (location.protocol !== "file:") {
+        try {
+          const u = new URL("/v1/test-cases", location.origin);
+          $("apiBase").value = location.origin;
+          fetch(u)
+            .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.statusText))))
+            .then(applyCases)
+            .catch(() => setLoadStatus('Click “Load from server” or “Load from file”.', ""));
+        } catch (_) {}
+      } else {
+        setLoadStatus('Opened as file: set API base, then “Load from file” (test_cases.json) or “Load from server”.', "");
+      }
+    })();
+  </script>
+</body>
+</html>
