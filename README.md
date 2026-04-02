@@ -11,7 +11,7 @@ The system returns a formatted orchestration map in the exact “NION ORCHESTRAT
 
 ---
 
-## Visibility / Hierarchy Rules (Strict)
+## Visibility / Hierarchy Rules
 
 The code enforces the required hierarchy:
 
@@ -75,7 +75,7 @@ From the project root (the folder that contains `requirements.txt`):
    pip install -r requirements.txt
    ```
 
-### Environment Variable (Optional)
+### Environment Variable
 
 If `OPENAI_API_KEY` is set, L1 planning uses the OpenAI planner:
 
@@ -224,7 +224,7 @@ Fix:
 
 ---
 
-## Assumptions Made (Important for Review)
+## Assumptions Made
 
 This prototype intentionally assumes:
 
@@ -267,15 +267,3 @@ git push
 ```
 
 ---
-
-## What to Run for Submission
-
-Recommended:
-
-- `python scripts\run_test_cases.py --write-out`
-- Copy/paste or inspect the generated `out/*.txt` orchestration maps.
-
-If you also want to visually verify:
-
-- start the server and open `http://127.0.0.1:8000/ui/`.
-
